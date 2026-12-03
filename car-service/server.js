@@ -6,9 +6,13 @@ const { eq } = require("drizzle-orm");
 
 const { db, pool } = require("./db");
 const { cars } = require("./schema");
+const {
+  publishCarCreated,
+  connectRabbitMQ,
+} = require("./services/rabbitmq.service");
 
 const app = express();
-const port = process.env.PORT || 5002;
+const PORT = process.env.PORT || 5002;
 
 app.use(express.json());
 
@@ -65,6 +69,14 @@ app.post("/cars", async (req, res) => {
         sellerId,
       })
       .returning();
+
+    const savedCar = {
+      id: car.id,
+      dealerId: car.dealerId,
+      title: car.title,
+    };
+
+    await publishCarCreated(savedCar);
 
     res.status(201).json({
       ...car,
@@ -140,14 +152,29 @@ app.get("/cars/:id", async (req, res) => {
   }
 });
 
-const server = app.listen(port, () => {
-  console.log(`Car Service running on port ${port}`);
-});
+// const server = app.listen(port, () => {
+//   console.log(`Car Service running on port ${port}`);
+// });
 
-async function shutdown() {
-  server.close();
-  await pool.end();
-}
+// async function shutdown() {
+//   server.close();
+//   await pool.end();
+// }
 
-process.on("SIGTERM", shutdown);
-process.on("SIGINT", shutdown);
+// process.on("SIGTERM", shutdown);
+// process.on("SIGINT", shutdown);
+
+const startServer = async () => {
+  try {
+    await connectRabbitMQ();
+
+    app.listen(PORT, () => {
+      console.log(`Car Service running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Failed to start Car Service:", error);
+    process.exit(1);
+  }
+};
+
+startServer();
