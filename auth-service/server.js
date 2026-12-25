@@ -1,4 +1,5 @@
 require("dotenv").config();
+const cors = require("cors");
 
 const express = require("express");
 const authRoutes = require("./src/routes/auth.routes");
@@ -7,6 +8,7 @@ const serviceAuthRoutes = require("./src/routes/service-auth.routes");
 const app = express();
 
 app.use(express.json());
+app.use(cors());
 
 app.get("/health", (req, res) => {
   res.json({
